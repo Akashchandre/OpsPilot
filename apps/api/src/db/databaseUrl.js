@@ -7,6 +7,7 @@ export function parseDatabaseUrl(databaseUrl) {
   }
 
   const loopbackHosts = new Set(["127.0.0.1", "localhost", "[::1]"]);
+  const useVerifiedTls = url.searchParams.get("sslaccept") === "strict";
 
   return {
     host: url.hostname,
@@ -15,6 +16,7 @@ export function parseDatabaseUrl(databaseUrl) {
     password: decodeURIComponent(url.password),
     database,
     connectionLimit: 5,
-    allowPublicKeyRetrieval: loopbackHosts.has(url.hostname.toLowerCase()),
+    allowPublicKeyRetrieval: !useVerifiedTls && loopbackHosts.has(url.hostname.toLowerCase()),
+    ...(useVerifiedTls && { ssl: { rejectUnauthorized: true } }),
   };
 }

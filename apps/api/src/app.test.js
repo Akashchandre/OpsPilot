@@ -1,3 +1,6 @@
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.js";
@@ -40,6 +43,30 @@ const config = {
 };
 
 describe("OpsPilot API foundation", () => {
+  it("serves the demo SPA and assets without routing API or internal paths to the SPA", async () => {
+    const webRoot = await mkdtemp(join(tmpdir(), "opspilot-web-"));
+    try {
+      await mkdir(join(webRoot, "assets"));
+      await writeFile(join(webRoot, "index.html"), '<main id="root"></main>');
+      await writeFile(join(webRoot, "assets", "app.js"), "export {};");
+      const database = { $queryRawUnsafe: vi.fn().mockResolvedValue([{ result: 1 }]) };
+      const app = request(createApp({ config: { ...config, demoWebRoot: webRoot }, database }));
+
+      await app
+        .get("/login")
+        .expect(200)
+        .expect("Cache-Control", "no-store")
+        .expect(/id="root"/);
+      await app.get("/assets/app.js").expect(200).expect("export {};");
+      await app.get("/assets/missing.js").expect(404).expect("Content-Type", /json/);
+      await app.get("/api/v1/health").expect(200).expect("Content-Type", /json/);
+      await app.get("/api/v1/unknown").expect(404).expect("Content-Type", /json/);
+      await app.get("/internal/v1/ai/unknown").expect(404).expect("Content-Type", /json/);
+    } finally {
+      await rm(webRoot, { recursive: true, force: true });
+    }
+  });
+
   it("returns a healthy response when the database is reachable", async () => {
     const database = { $queryRawUnsafe: vi.fn().mockResolvedValue([{ result: 1 }]) };
     const response = await request(createApp({ config, database })).get("/api/v1/health");

@@ -33,7 +33,25 @@ export function createApp({
   app.disable("x-powered-by");
   app.set("trust proxy", config.proxy.trustProxyHops);
   app.use(createRequestContext(logger));
-  app.use(helmet());
+  app.use(
+    helmet(
+      config.demoWebRoot
+        ? {
+            contentSecurityPolicy: {
+              directives: {
+                scriptSrc: ["'self'", "https://checkout.razorpay.com"],
+                connectSrc: [
+                  "'self'",
+                  "https://api.razorpay.com",
+                  "https://lumberjack.razorpay.com",
+                ],
+                frameSrc: ["https://api.razorpay.com", "https://checkout.razorpay.com"],
+              },
+            },
+          }
+        : undefined,
+    ),
+  );
   app.use(
     cors({
       origin: config.corsOrigin,
@@ -50,10 +68,12 @@ export function createApp({
     express.raw({ type: "application/json", limit: "64kb" }),
     createRazorpayWebhookController(createRazorpayWebhookService(database, config)),
   );
-  app.use(
-    "/internal/v1/ai",
-    createAiWorkflowGatewayRouter(database, config, selectedAiClient, documentStore),
-  );
+  if (!config.demoWebRoot) {
+    app.use(
+      "/internal/v1/ai",
+      createAiWorkflowGatewayRouter(database, config, selectedAiClient, documentStore),
+    );
+  }
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
   app.use("/api/v1", resolveRateLimitIdentity(database, config));
@@ -64,6 +84,18 @@ export function createApp({
     "/api/v1",
     createApiRouter(database, config, paymentProvider, selectedAiClient, documentStore),
   );
+
+  if (config.demoWebRoot) {
+    app.use(["/api", "/internal"], notFound);
+    app.use(express.static(config.demoWebRoot, { index: false, redirect: false }));
+    app.get(/^(?!\/(?:api|internal|assets)(?:\/|$)).*$/, (request, response, next) => {
+      if (!request.accepts("html")) return next();
+      return response.sendFile("index.html", {
+        root: config.demoWebRoot,
+        headers: { "Cache-Control": "no-store" },
+      });
+    });
+  }
 
   app.use(notFound);
   app.use(errorHandler);

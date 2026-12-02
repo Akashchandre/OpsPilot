@@ -1,0 +1,48 @@
+services:
+  - type: web
+    name: opspilot-demo
+    runtime: node
+    plan: free
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/v1/health
+    buildCommand: >-
+      npm ci --include=dev --no-audit --no-fund &&
+      DATABASE_URL=mysql://build:build@127.0.0.1:3306/build
+      SHADOW_DATABASE_URL=mysql://build:build@127.0.0.1:3306/build_shadow npm run db:generate &&
+      VITE_API_BASE_URL="${RENDER_EXTERNAL_URL:?Render did not set RENDER_EXTERNAL_URL}/api/v1" npm run build
+    startCommand: bash docker/render-demo-start.sh
+    envVars:
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      - key: NODE_ENV
+        value: production
+      - key: API_HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
+      - key: AI_ENABLED
+        value: "false"
+      - key: AI_WORKFLOWS_ENABLED
+        value: "false"
+      - key: DOCUMENTS_ENABLED
+        value: "false"
+      - key: WORKER_CONCURRENCY
+        value: "1"
+      - key: WORKER_POLL_INTERVAL_MS
+        value: "2000"
+      - key: AUDIT_INTEGRITY_KEY
+        generateValue: true
+      - key: AUDIT_INTEGRITY_KEY_ID
+        value: render-demo-v1
+      - key: DATABASE_URL
+        sync: false
+      - key: RAZORPAY_ENABLED
+        value: "true"
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false

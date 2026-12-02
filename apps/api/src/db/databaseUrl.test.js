@@ -21,6 +21,12 @@ describe("parseDatabaseUrl", () => {
     });
   });
 
+  it("verifies the remote database certificate when strict TLS is requested", () => {
+    expect(
+      parseDatabaseUrl("mysql://app:secret@db.example:3306/opspilot?sslaccept=strict"),
+    ).toMatchObject({ allowPublicKeyRetrieval: false, ssl: { rejectUnauthorized: true } });
+  });
+
   it("rejects incomplete URLs", () => {
     expect(() => parseDatabaseUrl("mysql://127.0.0.1:3306")).toThrow(
       "DATABASE_URL is not a complete MySQL connection URL",

@@ -1,6 +1,21 @@
 # Work Progress
 
-**Last updated:** 2026-09-15
+**Last updated:** 2026-12-02
+
+## Render personal demo migration
+
+- The owner selected the free Render plan for a new fictional-data demo in My Workspace, with AI,
+  document storage, and AI workflows disabled. The broader production release remains separate.
+- `render.yaml` defines a single web service. It serves the React build and API from the same HTTPS
+  origin and supervises the existing API and worker processes. Jobs resume when the service wakes.
+- The blueprint requires an external MySQL 8 database, with `sslaccept=strict` in `DATABASE_URL`,
+  and Razorpay Test Mode settings. Enter these values in Render. An audit integrity key is generated
+  for the fresh database. Apply migrations with the start command and bootstrap the owner from an
+  interactive terminal using the same verified TLS database connection.
+- The React production build, Prisma client generation, focused API tests, web tests, and Render
+  Blueprint schema validation passed locally. Deployment remains pending GitHub write access and
+  hosted database validation. Test Razorpay Checkout and webhook delivery on the new URL after
+  deployment.
 
 ## Current Phase
 
